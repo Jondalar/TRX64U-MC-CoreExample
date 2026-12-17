@@ -1,7 +1,7 @@
 # FROM (T279.1 P-4, P-8): where the files of this folder come from. Written by tools/sync_from_multicore.py; not edited by hand.
 # A core that needs another version of one of them puts it in cores/<id>/override/<the same path under blocks/>.
 repository = "Jondalar/TRX64U-MultiCore"
-commit = "46d32c293c82c574738a9febb2009e766df24aee"
+commit = "92ab5029da4c3d07d07cda5f2ea227c82352d0ac"
 source = "cores/common"
 what = "the shared files of MultiCore's host top: TRX register block, DMA window, IEC bus, 1541 drive glue, A/V port"
 edits = []
