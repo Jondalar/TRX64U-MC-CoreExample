@@ -42,7 +42,7 @@ With `[registry] publish = true`, the push of a tag `v<x.y.z>` runs, after the f
 `ci/release.py`), the job `registry` of `pipeline.yml`. It does not hold the publish code: it calls the registry's one reusable workflow,
 `trx64-mc/registry/.github/workflows/publish-entry.yml`, pinned to a commit. The code lives in the registry; a fork changes nothing but
 its secrets and `trx64.toml`. The job `registry_config` reads `[registry]` (publish, maintainer, and with `state = "maintained"` every
-core of `[fork] cores` as maintained) and hands it to the call.
+core of `[fork] cores` as maintained, and `listed`, which it hands on as `<id>=<value>` for every core of `[fork] cores`, empty for `stable`) and hands it to the call.
 
 The registry's workflow reads the published release, downloads every `.cor`, checks it against GitHub's digest and `SHA256SUMS`, writes
 `cores/<id>.toml` from the `.cor`'s manifest (id, name, version, IDCODE; the part from the IDCODE; URL, size and SHA-256 from the asset),
