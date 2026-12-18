@@ -50,6 +50,7 @@ DEFAULTS = {
         "repository": "trx64-mc/registry",
         "maintainer": "",                 # GitHub login of the maintainer
         "state": "experimental",          # maintained | experimental | orphaned (T239.4 D14)
+        "listed": "stable",               # hidden | test | stable: whether the board lists the core's entry (T239.4.6)
     },
 }
 
@@ -188,6 +189,8 @@ def load(strict=False):
         errs.append("vivado.host: %r is none of none, local, ephemeral, builder" % out["vivado"]["host"])
     if out["registry"]["state"] not in ("maintained", "experimental", "orphaned"):
         errs.append("registry.state: %r is none of maintained, experimental, orphaned" % out["registry"]["state"])
+    if out["registry"]["listed"] not in ("hidden", "test", "stable"):
+        errs.append("registry.listed: %r is none of hidden, test, stable" % out["registry"]["listed"])
     for c in out["fork"]["cores"]:
         if not re.match(r"^[a-z][a-z0-9_]{1,23}$", c):
             errs.append("fork.cores: %r is no core id (a-z, 0-9, _, 2-24 characters, a letter first)" % c)

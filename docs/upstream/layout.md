@@ -43,7 +43,7 @@ wrong type.
 | `[vivado]` | `host` (`none`, `local`, `ephemeral`), `runner_label`, `image`, `approvers` (GitHub user ids), `timeout_minutes` |
 | `[ephemeral]` | `types`, `locations`, `cap_minutes`, `snapshot_selector` |
 | `[sdk]` | `release` (empty: `sdk.pin`; else an SDK release to try before you move the pin) |
-| `[registry]` | `publish` (off until `tools/register.py`), `repository` (`trx64-mc/registry`), `maintainer`, `state` |
+| `[registry]` | `publish` (off until `tools/register.py`), `repository` (`trx64-mc/registry`), `maintainer`, `state`, `listed` (`hidden`, `test` or `stable`, default `stable`) |
 
 ## `core.toml`
 

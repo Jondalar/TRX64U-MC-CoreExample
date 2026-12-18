@@ -60,6 +60,10 @@ changed. What the example does now, for a core that wants the same (each is in [
   (`app/tests/test_example.cc`, run by `ci/lint.sh core:<id>`).
 A core made with this `new_core.py` gets core.toml `template` (lint warns while the core is the example unchanged) and its own `app/tests/`.
 
+**`[registry] listed` (MultiCore T239.4.6).** `tools/trx64cfg.py` knows the key `listed`: `stable` (default), `test` or `hidden`, whether the
+board lists the entry of every core of `[fork] cores` (hidden: never; test: on request). Upstream does not edit your `trx64.toml`. A fork may
+add `listed = "test"` or `listed = "hidden"` to its own `[registry]`; without the key its cores are stable.
+
 ## The SDK pin (D7)
 
 The SDK of TRX64U MultiCore (headers, base archives, `descrec.py`, `cor_pack.py`, `app_build.py`, the menu simulator) is not in git.
