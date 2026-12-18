@@ -57,6 +57,21 @@ DEFAULTS = {
 # Repositories that moved: trx64.toml is a seed (ci/upstream.toml), written once and never changed by upstream, so a fork and the example
 # itself may still name the old place. load() reads such a name as the new one (MultiCore T239.4 D19: the registry moved into trx64-mc).
 MOVED = {"Jondalar/TRX64U-MC-CoreRegistry": "trx64-mc/registry"}
+# The seed's note from before the registry existed, and the one that replaces it while publish is off. The tools that rewrite trx64.toml anyway
+# put the text right (registry #26 item 5).
+STALE_REGISTRY_NOTE = " Off until the registry repository exists."
+REGISTRY_NOTE_OFF = " Off until tools/register.py sets publish = true."
+
+
+def registry_current(text):
+    """trx64.toml's text with a moved registry name written as the new one and the seed's stale note replaced: by REGISTRY_NOTE_OFF while
+    publish is off, by nothing once it is on. Every other byte stays. tools/new_core.py and tools/register.py call it on the text they write."""
+    for old, new in MOVED.items():
+        text = re.sub(r'(?m)^(repository\s*=\s*")%s(")' % re.escape(old), lambda m: m.group(1) + new + m.group(2), text)
+    note = "" if re.search(r"(?m)^publish\s*=\s*true\b", text) else REGISTRY_NOTE_OFF
+    for old in (STALE_REGISTRY_NOTE, REGISTRY_NOTE_OFF):
+        text = text.replace(old, note)
+    return text
 
 
 # --- a TOML reader: tomllib where Python has it (3.11), else the subset the repository's files use

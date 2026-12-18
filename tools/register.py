@@ -7,10 +7,10 @@ your own fork (or copy) of the example; it needs the GitHub CLI `gh`, logged in,
 
 1. checks that `gh` is logged in and that this repository is not the example itself;
 2. makes an ed25519 signing key in a temporary folder;
-3. opens GitHub's page for a new classic token with the scope public_repo filled in, and reads the token you paste (not shown, not stored
+3. opens GitHub's page for a new classic token with the scopes public_repo and workflow filled in, and reads the token you paste (not shown, not stored
    anywhere but in the secret);
 4. sets the repository secrets REGISTRY_TOKEN and REGISTRY_SSH_KEY and the repository variable REGISTRY_SSH_PUB;
-5. sets [registry] publish = true and maintainer = <your login> in trx64.toml (you commit that);
+5. sets [registry] publish = true and maintainer = <your login> in trx64.toml, the registry's current name included (you commit that);
 6. starts the registration workflow, which opens the pull request that adds you to the registry's maintainers.toml;
 7. deletes the private key from your machine. A lost key is replaced by running this script again.
 """
@@ -70,9 +70,10 @@ def set_registry_keys(text, maintainer):
 
 
 def scopes_ok(header):
-    """The X-OAuth-Scopes header of a classic token: public_repo, or repo (which holds it), is among the scopes."""
+    """The X-OAuth-Scopes header of a classic token: public_repo, or repo (which holds it), and workflow are among the scopes. workflow lets
+    the maintainer's fork of the registry follow a change of the registry's workflow files (registry #26 item 12)."""
     have = {s.strip() for s in (header or "").split(",")}
-    return "public_repo" in have or "repo" in have
+    return ("public_repo" in have or "repo" in have) and "workflow" in have
 
 
 def whoami(token):
@@ -85,7 +86,7 @@ def whoami(token):
 
 
 def token_url(repo):
-    return "https://github.com/settings/tokens/new?" + urllib.parse.urlencode({"scopes": "public_repo", "description": "TRX64 registry (%s)" % repo})
+    return "https://github.com/settings/tokens/new?" + urllib.parse.urlencode({"scopes": "public_repo,workflow", "description": "TRX64 registry (%s)" % repo})
 
 
 def main(argv):
@@ -109,7 +110,7 @@ def main(argv):
         pub = open(k + ".pub").read().strip()
         priv = open(k).read()
         url = token_url(repo)
-        print("register: a page opens in your browser: create the token there (classic, scope public_repo, no other scope), copy it.")
+        print("register: a page opens in your browser: create the token there (classic, scopes public_repo and workflow, no other scope), copy it.")
         print("          If no page opens: " + url)
         webbrowser.open(url)
         token = getpass.getpass("Paste the token (it is not shown): ").strip()
@@ -124,14 +125,14 @@ def main(argv):
         if who.lower() != login.lower():
             die("the token is of %s, `gh` is logged in as %s" % (who, login))
         if not scopes_ok(scopes):
-            die("the token has the scopes %r: public_repo is missing. Make a classic token with the scope public_repo." % scopes)
+            die("the token has the scopes %r: public_repo or workflow is missing. Make a classic token with the scopes public_repo and workflow." % scopes)
         gh(["secret", "set", "REGISTRY_TOKEN", "--repo", repo], stdin=token)
         gh(["secret", "set", "REGISTRY_SSH_KEY", "--repo", repo], stdin=priv)
         gh(["variable", "set", "REGISTRY_SSH_PUB", "--repo", repo, "--body", pub])
     print("register: secrets REGISTRY_TOKEN, REGISTRY_SSH_KEY and variable REGISTRY_SSH_PUB are set in %s; the private key is deleted here" % repo)
     p = trx64cfg.path()
     old = open(p).read()
-    new = set_registry_keys(old, login)
+    new = trx64cfg.registry_current(set_registry_keys(old, login))
     if new != old:
         with open(p, "w") as f:
             f.write(new)

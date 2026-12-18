@@ -119,7 +119,7 @@ pinned by its commit.
 |---|---|---|
 | `BUILDS_TOKEN` | secret | `[releases] repository` names another repository |
 | `HCLOUD_TOKEN`, `EPH_APP_KEY`, `EPH_APP_ID` (variable) | secret, variable | Vivado host `ephemeral` |
-| `REGISTRY_TOKEN` (a classic `public_repo` token), `REGISTRY_SSH_KEY` | secret | the registry call and the registration; set by `tools/register.py` |
+| `REGISTRY_TOKEN` (a classic token, scopes `public_repo` and `workflow`), `REGISTRY_SSH_KEY` | secret | the registry call and the registration; set by `tools/register.py` |
 | `REGISTRY_SSH_PUB` | variable | the registration workflow; set by `tools/register.py` |
 
 The job token (`contents: write`) makes the releases of this repository.

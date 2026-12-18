@@ -13,9 +13,9 @@ In your fork of this repository, on your machine, with the GitHub CLI `gh` logge
 python3 tools/register.py
 ```
 
-It makes an ed25519 signing key, opens GitHub's page for a new classic token with the scope filled in (you make the token and paste it; it
+It makes an ed25519 signing key, opens GitHub's page for a new classic token with the scopes filled in (you make the token and paste it; it
 is not shown), sets the secrets `REGISTRY_TOKEN` and `REGISTRY_SSH_KEY` and the variable `REGISTRY_SSH_PUB` in your repository, sets
-`[registry] publish = true` and `maintainer = <your login>` in `trx64.toml` (commit that), starts the workflow
+`[registry] publish = true` and `maintainer = <your login>` in `trx64.toml`, with the registry's current name `trx64-mc/registry` (commit that), starts the workflow
 `.github/workflows/registry-register.yml` and deletes the private key from your machine. It refuses to run in the example itself.
 
 The workflow reads the pushed `trx64.toml`, so commit and push the change first: the script stops and says so when the file on GitHub differs, and you start the workflow yourself with `gh workflow run registry-register.yml`.
@@ -80,8 +80,11 @@ workflow") or open the pull request by hand (way 1).
 
 ## The token
 
-`REGISTRY_TOKEN` must be a **classic** personal access token with the scope `public_repo`. A fine-grained token cannot open a pull
+`REGISTRY_TOKEN` must be a **classic** personal access token with the scopes `public_repo` and `workflow`. A fine-grained token cannot open a pull
 request in a repository whose owner you are not a member of (GitHub documents this); only a classic token with `public_repo` can.
+`workflow` lets your fork of the registry follow a change of the registry's workflow files: without it GitHub refuses that sync, and the
+branch of an entry may be refused too (registry #26). With `workflow` the token may also change the workflow files of every public
+repository of your account: keep it in the secret only.
 `tools/register.py` rejects a fine-grained token (it starts with `github_pat_`). The token is of your account: the pull requests
 come from you.
 

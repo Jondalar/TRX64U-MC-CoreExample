@@ -6,7 +6,7 @@ reviews and merges it: maintainers.toml is a code-owned file.
 
     python3 tools/registry_register.py          (the workflow .github/workflows/registry-register.yml runs it; tools/register.py starts it)
 
-Environment: REGISTRY_TOKEN (a classic token of the maintainer, scope public_repo), REGISTRY_SSH_PUB (his public signing key).
+Environment: REGISTRY_TOKEN (a classic token of the maintainer, scopes public_repo and workflow), REGISTRY_SSH_PUB (his public signing key).
 The login is the token's. The cores are the ids of cores/<id>/core.toml for every id of trx64.toml [fork] cores. The registry is
 trx64.toml [registry] repository. The branch is register-<login> in the maintainer's fork of the registry; an open pull request of that
 branch is kept and only its branch is rewritten.
