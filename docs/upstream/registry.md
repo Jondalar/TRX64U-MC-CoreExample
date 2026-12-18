@@ -21,9 +21,11 @@ is not shown), sets the secrets `REGISTRY_TOKEN` and `REGISTRY_SSH_KEY` and the 
 The workflow reads the pushed `trx64.toml`, so commit and push the change first: the script stops and says so when the file on GitHub differs, and you start the workflow yourself with `gh workflow run registry-register.yml`.
 
 The workflow (`tools/registry_register.py`) forks the registry into your account when you have no fork and opens a pull request that adds a
-`[[maintainer]]` table to the registry's `maintainers.toml`: your login (the token's), your core ids (`cores/<id>/core.toml` of every id in
-`[fork] cores`) and the public key. The table is code-owned: the registry's team reviews and merges it. A re-run reuses the open pull
-request.
+`[[maintainer]]` table to the registry's `maintainers.toml`: your login (the token's) and the public key. The table is code-owned: the
+registry's team reviews and merges it. A re-run reuses the open pull request. You register once per account, not per core: no core id is
+registered. Your first signed entry takes an id that is free (no entry yet, and not in the registry's `core-ids.toml`, which names the
+person of an id); from then on the entry's `maintainer` field holds it. Once registered, you may also append lines `<id> = "<your login>"`
+at the end of `core-ids.toml` yourself (a pull request that the registry merges by itself) to hold an id before its first release.
 
 ## Every build of `main` is checked first
 
@@ -60,7 +62,7 @@ compare size and SHA-256 and run `cor_pack.py check` on it.
 - **Way 1, the team merges.** Before you are in `maintainers.toml`, or when an entry is unsigned or does more than the way-2 rules allow,
   the pull request waits for the registry's team.
 - **Way 2, merged by itself.** Once the registration is merged, the registry's workflow merges your pull request when the checks are green,
-  the signature verifies against your key, only your cores change and none is of the kind `host`. A pull request holds at most 10 entries.
+  the signature verifies against your key, every id is yours or free and none is of the kind `host`. A pull request holds at most 10 entries.
 
 `maintainers.toml`, the scripts and the workflows of the registry are always the team's.
 
@@ -94,7 +96,7 @@ Run `python3 tools/register.py` again. It always makes a new key and asks for a 
 starts the registration workflow (once `trx64.toml` is pushed). From that moment your repository signs with the new key, but the registry
 still holds the old one: the workflow opens a pull request that replaces the key in your table, and until the team merges it, way 2 is off
 and your entries wait for the team (way 1). A renewed token alone needs no merge, but the script makes a new key too; when the workflow
-finds your table with the same cores and key, it opens nothing. A lost or leaked key: run the script, and tell the team if the leak matters
+finds your table with the same key, it opens nothing. A lost or leaked key: run the script, and tell the team if the leak matters
 before the merge. Taking your table out of `maintainers.toml` ends way 2.
 
 ## Settings
