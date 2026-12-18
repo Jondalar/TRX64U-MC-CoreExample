@@ -107,6 +107,7 @@ before the merge. Taking your table out of `maintainers.toml` ends way 2.
 | `repository` | `trx64-mc/registry` |
 | `maintainer` | your GitHub login, as the registry's `maintainers.toml` names you. `tools/register.py` sets it. |
 | `state` | `maintained` (every core of `[fork] cores` is passed as maintained) or `experimental`; `orphaned` is the registry's |
+| `listed` | `stable` (default), `test` or `hidden`: whether the board lists the entry of every core of `[fork] cores`; the host's F5 Download shows stable ones, test ones only on request, hidden ones never. |
 
 | Name | Kind | Set by |
 |---|---|---|
