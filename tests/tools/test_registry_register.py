@@ -11,9 +11,11 @@
   R5  with a fake GitHub: fork made, branch register-<login> written, the pull request opened once; a re-run keeps it, rewrites the branch
   R6  a login already registered with the same values opens nothing
   R8  a header with a trailing comment counts, in maintainers.toml and in trx64.toml
-  R9  the token's scopes: public_repo or repo pass, others and none do not
+  R9  the token's scopes: public_repo or repo, with workflow, pass; others, none, or no workflow do not
   R7  trx64.toml: publish and maintainer are set, comments stay, a missing key or section is added
   R10 the registry's old name in a seed trx64.toml reads as trx64-mc/registry
+  R11 the text register.py and new_core.py write: the old name becomes trx64-mc/registry, the seed's stale note says what turns publish on
+      (gone once it is on), the rest stays
 """
 import base64
 import os
@@ -149,7 +151,7 @@ n7 = register.set_registry_keys('[registry]\nstate = "maintained"\n[next]\na = 1
 check(n7 == '[registry]\npublish = true\nmaintainer = "bob"\nstate = "maintained"\n[next]\na = 1\n', "R7 missing keys added inside the table")
 check(register.set_registry_keys("[fork]\n", "bob").endswith('[registry]\npublish = true\nmaintainer = "bob"\n'), "R7 missing section added")
 check(trx64cfg.toml_loads(register.set_registry_keys(toml, "bob"))["registry"]["publish"] is True, "R7 result parses")
-check(register.token_url("o/r").startswith("https://github.com/settings/tokens/new?scopes=public_repo&description="), "R7 token page asks scope public_repo")
+check(register.token_url("o/r").startswith("https://github.com/settings/tokens/new?scopes=public_repo%2Cworkflow&description="), "R7 token page asks the scopes public_repo and workflow")
 
 # R8
 c = rr.add_maintainer('[[maintainer]]   # bob\nlogin = "bob"\ncores = ["a1"]\nkey = "%s"\n' % KEY, "carol", ["c1"], KEY2)
@@ -158,7 +160,21 @@ check(rr.replace_maintainer(c, "bob", ["a1", "a2"], KEY).startswith('[[maintaine
 n8 = register.set_registry_keys('[registry] # the registry\nstate = "maintained"\n', "bob")
 check(n8 == '[registry] # the registry\npublish = true\nmaintainer = "bob"\nstate = "maintained"\n', "R8 [registry] # comment is the table")
 # R9
-check(register.scopes_ok("public_repo") and register.scopes_ok("gist, repo") and register.scopes_ok("read:org,public_repo"), "R9 public_repo or repo pass")
-check(not register.scopes_ok("") and not register.scopes_ok(None) and not register.scopes_ok("gist, read:org") and not register.scopes_ok("repo_deployment"), "R9 other scopes fail")
+check(register.scopes_ok("public_repo, workflow") and register.scopes_ok("gist, repo, workflow") and register.scopes_ok("read:org,public_repo,workflow"), "R9 public_repo or repo, with workflow, pass")
+check(not register.scopes_ok("") and not register.scopes_ok(None) and not register.scopes_ok("gist, read:org, workflow") and not register.scopes_ok("repo_deployment"), "R9 other scopes fail")
+check(not register.scopes_ok("public_repo") and not register.scopes_ok("repo"), "R9 without workflow fails (registry #26 item 12)")
+# R11: the seed's [registry] block as every fork got it (ci/upstream.toml frozen trx64.toml), not this repository's trx64.toml, which a fork rewrites
+seed = ('[fork]\ncores = ["x1"]\n\n[registry]\n# T239.4.5: the release workflow writes the core\'s registry entry and opens the pull request.'
+        + trx64cfg.STALE_REGISTRY_NOTE + '\npublish = false\nrepository = "Jondalar/TRX64U-MC-CoreRegistry"\nmaintainer = ""\nstate = "experimental"\n')
+off = trx64cfg.registry_current(seed)
+check(off == seed.replace("Jondalar/TRX64U-MC-CoreRegistry", "trx64-mc/registry").replace(trx64cfg.STALE_REGISTRY_NOTE, trx64cfg.REGISTRY_NOTE_OFF),
+      "R11 new_core: the old name becomes trx64-mc/registry, the stale note says what turns publish on, every other byte stays")
+on = trx64cfg.registry_current(register.set_registry_keys(seed, "bob"))
+check('repository = "trx64-mc/registry"\n' in on and "TRX64U-MC-CoreRegistry" not in on and "Off until" not in on and 'publish = true\n' in on,
+      "R11 register: publish on, the name current, no note")
+check(trx64cfg.registry_current(off) == off and trx64cfg.registry_current(on) == on and trx64cfg.toml_loads(on)["registry"]["repository"] == "trx64-mc/registry",
+      "R11 a second pass changes nothing, the text parses")
+check(trx64cfg.registry_current(register.set_registry_keys(off, "bob")) == on, "R11 register after new_core gives the same text")
+check(trx64cfg.registry_current('[registry]\nrepository = "someone/else"\n') == '[registry]\nrepository = "someone/else"\n', "R11 another registry stays")
 print("%d failed" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)
