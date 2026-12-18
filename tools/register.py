@@ -11,7 +11,8 @@ your own fork (or copy) of the example; it needs the GitHub CLI `gh`, logged in,
    anywhere but in the secret);
 4. sets the repository secrets REGISTRY_TOKEN and REGISTRY_SSH_KEY and the repository variable REGISTRY_SSH_PUB;
 5. sets [registry] publish = true and maintainer = <your login> in trx64.toml, the registry's current name included (you commit that);
-6. starts the registration workflow, which opens the pull request that adds you to the registry's maintainers.toml;
+6. starts the registration workflow, which opens the pull request that adds your login and public key to the registry's maintainers.toml
+   (once per account: a new core needs no registration, its first signed entry takes a free id);
 7. deletes the private key from your machine. A lost key is replaced by running this script again.
 """
 import getpass
@@ -30,7 +31,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "ci"))
-import registry_register  # noqa: E402
 import trx64cfg  # noqa: E402
 
 THE_EXAMPLE = ("trx64-mc/core-example", "jondalar/trx64u-mc-coreexample")
@@ -100,8 +100,7 @@ def main(argv):
     repo = gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]).stdout.strip()
     if not repo or repo.lower() in THE_EXAMPLE:
         die("run this in your own fork or copy of the example, not in the example itself")
-    cores = registry_register.core_ids()
-    print("register: %s registers %s for the cores %s, repository %s" % (login, login, ", ".join(cores), repo))
+    print("register: %s registers at the registry from the repository %s (one key for every core of this account)" % (login, repo))
     with tempfile.TemporaryDirectory() as td:
         k = os.path.join(td, "key")
         r = subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "trx64-registry-" + login, "-f", k], capture_output=True, text=True)
@@ -139,7 +138,7 @@ def main(argv):
     print("register: trx64.toml [registry] publish = true, maintainer = %s: commit and push it (git add trx64.toml)" % login)
     pushed = gh(["api", "-H", "Accept: application/vnd.github.raw", "repos/%s/contents/trx64.toml" % repo], check=False)
     if pushed.returncode != 0 or pushed.stdout != new:
-        print("register: trx64.toml here differs from the one in %s on GitHub, and the workflow reads the pushed one (the cores and the settings)." % repo)
+        print("register: trx64.toml here differs from the one in %s on GitHub, and the workflow reads the pushed one (its [registry] settings)." % repo)
         print("          Commit and push trx64.toml, then run: gh workflow run %s --repo %s" % (WORKFLOW, repo))
         print("          (or run this script again: it sees the pushed file and starts the workflow; it makes a new key then.)")
         return 0
