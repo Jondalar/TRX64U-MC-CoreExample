@@ -210,7 +210,33 @@ def core(cid):
             raise SystemExit("%s: no key %s" % (os.path.relpath(p, ROOT), k))
     if c["id"] != cid:
         raise SystemExit("%s: id %r is not the folder's name %r" % (os.path.relpath(p, ROOT), c["id"], cid))
+    _build_keys(c, cid, os.path.relpath(p, ROOT))
     return c
+
+
+def _build_keys(c, cid, where):
+    """The three optional build keys (MultiCore T329 D4): vhdl2008 (bool), include_dirs (directories) and data_files (files), the paths relative to
+    cores/<id>/. A wrong value stops with the file and the key. tools/build_core.sh stages only what is outside app/, sim/ and override/."""
+    if "vhdl2008" in c and not isinstance(c["vhdl2008"], bool):
+        raise SystemExit("%s: vhdl2008 %r is not true or false" % (where, c["vhdl2008"]))
+    base = os.path.realpath(os.path.join(ROOT, "cores", cid))
+    for key, isdir in (("include_dirs", True), ("data_files", False)):
+        if key not in c:
+            continue
+        v = c[key]
+        if not isinstance(v, list) or not all(isinstance(x, str) and x for x in v):
+            raise SystemExit("%s: %s %r is not a list of paths" % (where, key, v))
+        for x in v:
+            parts = x.split("/")
+            if x.startswith("/") or ".." in parts:
+                raise SystemExit("%s: %s %r must be a path inside cores/%s/ (no leading / and no ..)" % (where, key, x, cid))
+            if parts[0] in ("app", "sim", "override"):
+                raise SystemExit("%s: %s %r lies in %s/, which is not staged" % (where, key, x, parts[0]))
+            f = os.path.realpath(os.path.join(base, x))
+            if not f.startswith(base + os.sep):
+                raise SystemExit("%s: %s %r leaves cores/%s/" % (where, key, x, cid))
+            if not (os.path.isdir(f) if isdir else os.path.isfile(f)):
+                raise SystemExit("%s: %s %r is not an existing %s of cores/%s/" % (where, key, x, "directory" if isdir else "file", cid))
 
 
 def template_hash(cid):
