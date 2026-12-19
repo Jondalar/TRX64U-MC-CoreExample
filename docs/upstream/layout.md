@@ -57,9 +57,9 @@ Three optional build keys, for a core that was built in MultiCore with these swi
 |---|---|---|
 | `vhdl2008` | `false` | `true`: every `.vhd` file of `rtl` is read with `read_vhdl -vhdl2008 -library work`. |
 | `include_dirs` | `[]` | Directories relative to `cores/<id>/`, passed to `synth_design -include_dirs` (as absolute paths of the stage). |
-| `data_files` | `[]` | Files relative to `cores/<id>/`, copied into Vivado's working directory before synthesis (for a `$readmemh`). |
+| `data_files` | `[]` | Files relative to `cores/<id>/`, copied into `host/` of the stage, which is Vivado's working directory (for a `$readmemh`). Two files may not share a name, and none may replace a host file. |
 
-A path stays inside `cores/<id>/`, exists, has no `..` and is not under `app/`, `sim/` or `override/` (those are not staged). A wrong value stops
+A path stays inside `cores/<id>/`, exists, has no `..`, uses only `A-Z a-z 0-9 . _ + / -`, and is not under `app/`, `sim/`, `override/` or `logo/` (not staged, or moves no key). `include_dirs = ["."]` is the core folder itself. A wrong value stops
 the build with a message that names `core.toml` and the key.
 
 ## Blocks
