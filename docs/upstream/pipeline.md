@@ -43,7 +43,7 @@ and the result.
 - `blocks/<b>` for each block in `core.toml` `blocks`;
 - `cores/<id>/` without `app/`, `sim/`, `logo/` and `core.toml`, overrides included;
 - `tools/build_core.sh`, `tools/build_core.tcl`;
-- the part, `[vivado] image`, `core.toml`'s `blocks`, `features`, `defs`, `rtl`, `layer2_extra`, and the stage path of each block.
+- the part, `[vivado] image`, `core.toml`'s `blocks`, `features`, `defs`, `rtl`, `layer2_extra`, `vhdl2008`, `include_dirs`, `data_files`, and the stage path of each block.
 
 The entry `<id>-<key>` is the release `<prefix>bit-<id>-<key>`. `ci/bits.py` looks for it in `[releases] repository` (empty: this
 repository), then in upstream. Vivado runs only for a key no release holds. A key no release holds with Vivado host `none` is red, and
