@@ -26,6 +26,8 @@ cat > "$t/bin/vivado" <<'FAKE'
 #!/bin/sh
 while [ $# -gt 0 ]; do [ "$1" = -log ] && log="$2"; shift; done
 echo "fake vivado in $PWD" >> "$log" || exit 3
+env | grep "^TRX_" | sort >> "$log"
+for f in "$PWD"/*.uc; do [ ! -f "$f" ] || echo "data file $(basename "$f") in $PWD" >> "$log"; done
 exit 0
 FAKE
 # fake docker: `image inspect` succeeds, `run` records its arguments and exits with $FAKE_RC
@@ -41,6 +43,22 @@ chmod +x "$t/bin/vivado" "$t/bin/docker"
 (cd "$w" && PATH="$t/bin:$PATH" HOME_VIVADO="$t/home" tools/build_core.sh example > "$t/s1.out" 2>&1); rc=$?
 [ "$rc" = 1 ] && [ -s "$w/build/example/out/vivado.log" ] && grep -q "fake vivado in .*/stage/host" "$w/build/example/out/vivado.log"
 check $? "S1 build_core.sh: vivado wrote its log (exit $rc, no bitstream), out/vivado.log exists"
+
+# T329 S3: the build keys reach Vivado: vhdl2008 as true, include_dirs in the environment, the data file in stage/host before Vivado runs
+mkdir -p "$w/cores/kt/rtl/inc"; cp -r "$w/cores/example/." "$w/cores/kt/"; mv "$w/cores/kt/layer2_example.v" "$w/cores/kt/layer2_kt.v"
+echo 0 > "$w/cores/kt/rtl/inc/k.uc"
+sed -e 's/^id .*/id = "kt"/' "$w/cores/example/core.toml" > "$w/cores/kt/core.toml"
+printf 'vhdl2008 = true\ninclude_dirs = ["rtl/inc"]\ndata_files = ["rtl/inc/k.uc"]\n' >> "$w/cores/kt/core.toml"
+(cd "$w" && PATH="$t/bin:$PATH" HOME_VIVADO="$t/home" tools/build_core.sh kt > "$t/s3.out" 2>&1)
+l3="$w/build/kt/out/vivado.log"
+grep -qx 'TRX_VHDL2008=True' "$l3" && grep -qx 'TRX_INCLUDE_DIRS=rtl/inc' "$l3" && grep -q 'data file k.uc in .*/stage/host' "$l3" && ! grep -q TRX_DATA_FILES "$l3"
+check $? "T329 S3 build_core.sh: vhdl2008 and include_dirs reach Vivado, the data file is in stage/host"
+mkdir -p "$w/cores/kt/rtl/dup"; echo 0 > "$w/cores/kt/rtl/dup/top.v"; mv "$w/cores/kt/rtl/dup/top.v" "$w/cores/kt/rtl/top.v"
+sed -i.bak 's#^data_files = .*#data_files = ["rtl/top.v"]#' "$w/cores/kt/core.toml"
+(cd "$w" && PATH="$t/bin:$PATH" HOME_VIVADO="$t/home" tools/build_core.sh kt --stage-only > "$t/s3b.out" 2>&1); rc=$?
+[ "$rc" = 1 ] && grep -q "would replace the existing host/top.v" "$t/s3b.out"
+check $? "T329 S3 build_core.sh: a data file named like a host file stops the build (exit $rc)"
+rm -rf "$w/cores/kt" "$w/build/kt"
 
 # S2
 (cd "$w" && PATH="$t/bin:$PATH" FAKE_LOG="$t/s2.args" FAKE_RC=124 tools/build_local.sh example > "$t/s2.out" 2>&1); rc=$?

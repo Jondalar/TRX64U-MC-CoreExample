@@ -35,7 +35,10 @@ def read(td, extra):
     d = os.path.join(td, "cores", "t")
     for sub in ("rtl/inc", "sim"):
         os.makedirs(os.path.join(d, sub), exist_ok=True)
-    for f in ("rtl/t.uc", "sim/s.uc"):
+    os.makedirs(os.path.join(d, "logo"), exist_ok=True)
+    if not os.path.islink(os.path.join(d, "rtl", "lnk")):
+        os.symlink("../sim", os.path.join(d, "rtl", "lnk"))
+    for f in ("rtl/t.uc", "sim/s.uc", "logo/l.uc", "rtl/inc/t.uc"):
         open(os.path.join(d, f), "w").write("0\n")
     open(os.path.join(d, "core.toml"), "w").write('id = "t"\nname = "T"\nversion = "0.1.0"\nblocks = ["host"]\n' + extra)
     old = trx64cfg.ROOT
@@ -77,7 +80,19 @@ def main():
             ("data_files", 'data_files = ["../t/rtl/t.uc"]\n'),
             ("data_files", 'data_files = ["sim/s.uc"]\n'),
             ("data_files", 'data_files = "rtl/t.uc"\n'),
+            ("data_files", 'data_files = ["./sim/s.uc"]\n'),
+            ("data_files", 'data_files = ["rtl/lnk/s.uc"]\n'),
+            ("data_files", 'data_files = ["logo/l.uc"]\n'),
+            ("data_files", 'data_files = ["rtl/a b.uc"]\n'),
+            ("data_files", 'data_files = ["rtl/t.uc", "rtl/inc/t.uc"]\n'),
+            ("include_dirs", 'include_dirs = ["rtl/lnk"]\n'),
+            ("include_dirs", 'include_dirs = ["./sim"]\n'),
+            ("include_dirs", 'include_dirs = ["logo"]\n'),
+            ("include_dirs", 'include_dirs = ["rtl/in c"]\n'),
+            ("include_dirs", 'include_dirs = ["rtl/$x"]\n'),
         ]
+        c, err = read(td, 'include_dirs = ["."]\n')
+        check(err is None, "B2 include_dirs = [\".\"] (the core folder) is accepted (%s)" % err)
         for key, text in bad:
             c, err = read(td, text)
             check(err is not None and "cores/t/core.toml" in err and key in err, "B3 refused, naming file and key: %s" % text.strip())
