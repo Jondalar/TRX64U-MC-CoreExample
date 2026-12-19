@@ -53,6 +53,7 @@ case "$group" in
     ownership_warn "$own"
     python3 -I tests/tools/test_check_ownership.py || bad "tests/tools/test_check_ownership.py"
     python3 -I tests/tools/test_trx64cfg.py || bad "tests/tools/test_trx64cfg.py"
+    python3 -I tests/tools/test_build_keys.py || bad "tests/tools/test_build_keys.py"
     step "the seeds carry no placeholder"
     for s in README.md BUILD.md CONTRIBUTING.md PROVENANCE.md LICENSING.md; do
       [ -f "$s" ] || { bad "no $s (tools/new_core.py writes it)"; continue; }

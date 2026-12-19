@@ -51,6 +51,17 @@ One flat table per core: `id`, `name`, `short` (1 to 4 letters, digits, `+`, `/`
 `layer2_extra` when an override of the host top adds ports. `blocks` names the folders of `blocks/` the gateware reads. A change in
 another block does not move the core's bitstream key.
 
+Three optional build keys, for a core that was built in MultiCore with these switches. All three are part of the bitstream key.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `vhdl2008` | `false` | `true`: every `.vhd` file of `rtl` is read with `read_vhdl -vhdl2008 -library work`. |
+| `include_dirs` | `[]` | Directories relative to `cores/<id>/`, passed to `synth_design -include_dirs` (as absolute paths of the stage). |
+| `data_files` | `[]` | Files relative to `cores/<id>/`, copied into `host/` of the stage, which is Vivado's working directory (for a `$readmemh`). Two files may not share a name, and none may replace a host file. |
+
+A path stays inside `cores/<id>/`, exists, has no `..`, uses only `A-Z a-z 0-9 . _ + / -`, and is not under `app/`, `sim/`, `override/` or `logo/` (not staged, or moves no key). `include_dirs = ["."]` is the core folder itself. A wrong value stops
+the build with a message that names `core.toml` and the key.
+
 ## Blocks
 
 `blocks/<name>/` is a copy of MultiCore files at one commit. `FROM` names the commit, the files and the edits. `tools/sync_from_multicore.py`

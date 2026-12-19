@@ -210,7 +210,42 @@ def core(cid):
             raise SystemExit("%s: no key %s" % (os.path.relpath(p, ROOT), k))
     if c["id"] != cid:
         raise SystemExit("%s: id %r is not the folder's name %r" % (os.path.relpath(p, ROOT), c["id"], cid))
+    _build_keys(c, cid, os.path.relpath(p, ROOT))
     return c
+
+
+def _build_keys(c, cid, where):
+    """The three optional build keys (MultiCore T329 D4): vhdl2008 (bool), include_dirs (directories) and data_files (files), the paths relative to
+    cores/<id>/. A wrong value stops with the file and the key. tools/build_core.sh stages only what is outside app/, sim/ and override/; logo/ is staged but moves no key.
+    include_dirs = ['.'] is the core folder itself and is accepted."""
+    if "vhdl2008" in c and not isinstance(c["vhdl2008"], bool):
+        raise SystemExit("%s: vhdl2008 %r is not true or false" % (where, c["vhdl2008"]))
+    base = os.path.realpath(os.path.join(ROOT, "cores", cid))
+    for key, isdir in (("include_dirs", True), ("data_files", False)):
+        if key not in c:
+            continue
+        v = c[key]
+        if not isinstance(v, list) or not all(isinstance(x, str) and x for x in v):
+            raise SystemExit("%s: %s %r is not a list of paths" % (where, key, v))
+        for x in v:
+            if not re.match(r"^[A-Za-z0-9._+/-]+$", x):
+                raise SystemExit("%s: %s %r: only A-Z a-z 0-9 . _ + / - are allowed in a path" % (where, key, x))
+            if x.startswith("/") or ".." in x.split("/"):
+                raise SystemExit("%s: %s %r must be a path inside cores/%s/ (no leading / and no ..)" % (where, key, x, cid))
+            f = os.path.realpath(os.path.join(base, x))
+            rel = os.path.relpath(f, base)
+            if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
+                raise SystemExit("%s: %s %r leaves cores/%s/" % (where, key, x, cid))
+            top = rel.split(os.sep)[0]
+            if top in ("app", "sim", "override", "logo"):
+                raise SystemExit("%s: %s %r lies in %s/, which is not staged or moves no key" % (where, key, x, top))
+            if not (os.path.isdir(f) if isdir else os.path.isfile(f)):
+                raise SystemExit("%s: %s %r is not an existing %s of cores/%s/" % (where, key, x, "directory" if isdir else "file", cid))
+        if key == "data_files":
+            names = [os.path.basename(x) for x in v]
+            for n in set(names):
+                if names.count(n) > 1:
+                    raise SystemExit("%s: data_files has two files named %r (they land in one folder)" % (where, n))
 
 
 def template_hash(cid):
