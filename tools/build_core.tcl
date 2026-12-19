@@ -13,7 +13,6 @@
 #   TRX_DEFS      extra Verilog defines for the whole design, space separated
 #   TRX_VHDL2008  true: every .vhd of TRX_RTL is read with -vhdl2008 (default: not)
 #   TRX_INCLUDE_DIRS  directories (relative to cores/<id>/) added to synth_design -include_dirs
-#   TRX_DATA_FILES    files (relative to cores/<id>/) copied into the working directory before synthesis
 #   TRX_STOP      synth | place | route (default route = also writes the bitstream)
 set part xc7a50tfgg484-1
 set fpga_type 2
@@ -90,7 +89,6 @@ read_verilog $bdir/layer2_mono.v
 
 set inc [list $core .]
 if {[info exists ::env(TRX_INCLUDE_DIRS)]} { foreach d $::env(TRX_INCLUDE_DIRS) { lappend inc [file normalize $cdir/$d] } }
-if {[info exists ::env(TRX_DATA_FILES)]} { foreach f $::env(TRX_DATA_FILES) { file copy -force $cdir/$f [pwd] } }
 
 read_xdc ddr2_pins.xdc
 read_xdc pins.xdc
