@@ -6,7 +6,7 @@ It holds one working core, `cores/example`: a test picture on HDMI and on the A/
 picture, network and file access on the USB stick and the SD card, and the way back to the host menu. Around it: the MultiCore host
 files a core is built from (`blocks/`), the SDK by pin (`sdk.pin`), the pipeline (`.github/workflows/`, `ci/`), the local build, the
 templates of a self-hosted and of a rented Vivado runner, the release of the `.cor` into your own GitHub releases, the registry
-publish step (off), and two skills for Claude Code (`.claude/skills/`).
+step (the registry's checks on every build of `main`, publishing once you register), and two skills for Claude Code (`.claude/skills/`).
 
 Every core of TRX64U MultiCore from 0.4.x is a large core: one full bitstream of the FPGA with the host's top and your machine,
 started by the host menu and returning to it ([ADR-0065 of MultiCore](https://github.com/Jondalar/TRX64U-MultiCore/blob/main/docs/adr/0065-large-cores-only-from-0-4.md)).
@@ -54,9 +54,13 @@ paths and every override whose upstream file moved. Details: [docs/upstream/upda
 
 ## Publish
 
-The pipeline's pre-release is your core's delivery ([docs/upstream/releases.md](docs/upstream/releases.md)). The registry step of
-TRX64U MultiCore is written and switched off (`trx64.toml` `[registry] publish = false`): the registry repository does not exist yet
-([docs/upstream/registry.md](docs/upstream/registry.md)).
+The pipeline's pre-release is your core's delivery ([docs/upstream/releases.md](docs/upstream/releases.md)).
+
+The board's F5 Download list comes from the registry [`trx64-mc/registry`](https://github.com/trx64-mc/registry): one entry per core, which
+names a `.cor` of a full GitHub release by its SHA-256. Every build of `main` already runs the registry's checks on your `.cor`, as a dry run
+that opens nothing. To publish, register once with `python3 tools/register.py`; it turns `[registry] publish` on in `trx64.toml`. From then
+on every `v<x.y.z>` tag publishes your entry by itself ([docs/upstream/registry.md](docs/upstream/registry.md)). A core built without this
+pipeline gets in by a pull request to the registry (the registry's README, "Publish a core").
 
 ## The guides
 
@@ -70,7 +74,7 @@ TRX64U MultiCore is written and switched off (`trx64.toml` `[registry] publish =
 | [docs/upstream/runner-ephemeral.md](docs/upstream/runner-ephemeral.md) | Vivado host `ephemeral`: a rented server per run |
 | [docs/upstream/updates.md](docs/upstream/updates.md) | taking upstream's releases; the SDK pin |
 | [docs/upstream/releases.md](docs/upstream/releases.md) | the pre-release, its manifest, the cleanup |
-| [docs/upstream/registry.md](docs/upstream/registry.md) | the registry publish step (off) |
+| [docs/upstream/registry.md](docs/upstream/registry.md) | the registry: register once, the check of every build, publishing on a tag |
 | [docs/upstream/example-core.md](docs/upstream/example-core.md) | how the example core works, gateware and app |
 | [docs/upstream/upkeep.md](docs/upstream/upkeep.md) | how upstream itself follows TRX64U MultiCore |
 
